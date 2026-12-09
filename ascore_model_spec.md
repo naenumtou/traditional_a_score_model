@@ -11,7 +11,7 @@ Data source: https://www.kaggle.com/competitions/home-credit-default-risk/data
 1. Read this file, the repo layout and `src/data_io.py` first. Do not write code until I say go.
 2. Use the single method described here. Do not add alternative methods, sensitivity runs or comparison models.
 3. If the data contradicts this file, or you find an issue this file does not cover, **stop, report it and wait for my decision**. Never work around it silently.
-4. Build one notebook at a time. Run it end to end from a fresh kernel, convert it to HTML with `nbconvert`, show me the HTML and **wait for my approval** before the next step.
+4. Build one notebook at a time. Run it end to end from a fresh kernel.
 5. Review stops. Wait for my approval at each one:
 
 | Notebook | Stop after |
