@@ -1,0 +1,529 @@
+import textwrap
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib import font_manager
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.ticker import EngFormatter, LogLocator, NullLocator
+
+from src.config import DAYS_SPECIAL, SAMPLE_COL, TARGET_COL
+
+PRIMARY, SECONDARY, MUTED, NEUTRAL = "#7f56d9", "#2e90fa", "#8a94a6", "#d0d5dd"
+
+
+def set_theme() -> None:
+
+    """
+    Apply the Credit Risk Diary theme.
+
+    Description:
+        Stops when the Inter font is missing instead of falling back to
+        another font.
+
+    Args:
+        None.
+
+    Returns:
+        None: Matplotlib settings are updated.
+    """
+
+    if "Inter" not in {font.name for font in font_manager.fontManager.ttflist}:
+        raise RuntimeError("Inter font not found; run: sudo apt-get install fonts-inter, then clear the matplotlib cache")
+
+    plt.rcParams.update({
+        "font.family": "Inter", "font.size": 11,
+        "text.color": MUTED, "axes.labelcolor": MUTED,
+        "xtick.color": MUTED, "ytick.color": MUTED, "axes.edgecolor": MUTED
+    })
+
+
+def create_figure(
+    title: str,
+    rows: int = 1,
+    columns: int = 1,
+    figsize: tuple = (7, 4),
+    **kwargs
+) -> dict:
+
+    """
+    Create a transparent figure in the theme.
+
+    Description:
+        A single chart gets a left-aligned axes title; small multiples
+        get a left-aligned figure title.
+
+    Args:
+        title (str)                         : Chart title.
+        rows (int)                          : Panel rows (Default: 1).
+        columns (int)                       : Panel columns (Default: 1).
+        figsize (tuple)                     : Figure size in inches (Default: (7, 4)).
+        **kwargs                            : Passed to plt.subplots().
+
+    Returns:
+        dict: fig (Figure) and axes (flat array of Axes).
+    """
+
+    set_theme()
+    fig, axes = plt.subplots(rows, columns, figsize = figsize, layout = "constrained", squeeze = False, **kwargs)
+    fig.patch.set_alpha(0)
+    axes = axes.ravel()
+    for ax in axes:
+        ax.set_facecolor("none")
+        ax.spines[["top", "right"]].set_visible(False)
+
+    if len(axes) == 1:
+        axes[0].set_title(title, loc = "left", fontsize = 15, color = MUTED, pad = 10)
+    else:
+        fig.suptitle(title, x = 0.01, ha = "left", fontsize = 15, color = MUTED)
+
+    return {"fig": fig, "axes": axes}
+
+
+def plot_target(
+    data: pd.DataFrame
+) -> plt.Figure:
+
+    """
+    Plot the target distribution.
+
+    Description:
+        Labelled applications by outcome, with count and share.
+
+    Args:
+        data (pd.DataFrame)                 : Data with TARGET and sample.
+
+    Returns:
+        plt.Figure: Bar chart.
+    """
+
+    counts = data[TARGET_COL].dropna().astype(int).value_counts().loc[[0, 1]]
+    chart = create_figure("Target distribution")
+    ax = chart["axes"][0]
+    bars = ax.bar(["No difficulties (0)", "Payment difficulties (1)"], counts, width = 0.5, color = [NEUTRAL, PRIMARY])
+    ax.bar_label(bars, [f"{count:,}\n{count / counts.sum():.2%}" for count in counts], padding = 4)
+    ax.set_ylabel("Applications")
+    ax.yaxis.set_major_formatter("{x:,.0f}")
+    ax.margins(y = 0.18)
+
+    return chart["fig"]
+
+
+def plot_missing(
+    missing: pd.DataFrame,
+    top: int = 30
+) -> plt.Figure:
+
+    """
+    Plot the factors with the highest missing share.
+
+    Description:
+        Building duplicates are left out, as they repeat the _AVG version.
+
+    Args:
+        missing (pd.DataFrame)              : Output of analyse_missing().
+        top (int)                           : Number of factors (Default: 30).
+
+    Returns:
+        plt.Figure: Horizontal bar chart.
+    """
+
+    shown = missing[missing["drop_reason"] != "Building duplicate"].head(top).iloc[::-1]
+    chart = create_figure(f"Missing share of the top {top} factors (dev)", figsize = (8, 8.5))
+    ax = chart["axes"][0]
+    bars = ax.barh(shown["factor"], shown["missing_dev_%"], height = 0.7, color = PRIMARY)
+    ax.bar_label(bars, fmt = "{:.1f}%", padding = 4, fontsize = 9)
+    ax.tick_params(axis = "y", labelsize = 9)
+    ax.set_xlabel("Missing (%)")
+    ax.margins(x = 0.1, y = 0.01)
+
+    return chart["fig"]
+
+
+def plot_days_employed(
+    data: pd.DataFrame
+) -> plt.Figure:
+
+    """
+    Plot DAYS_EMPLOYED with and without the special code.
+
+    Description:
+        Labelled applications only, in two panels.
+
+    Args:
+        data (pd.DataFrame)                 : Data with DAYS_EMPLOYED and sample.
+
+    Returns:
+        plt.Figure: Two histograms.
+    """
+
+    values = data.loc[data[SAMPLE_COL] != "oot", "DAYS_EMPLOYED"]
+    is_special = values == DAYS_SPECIAL
+    chart = create_figure("DAYS_EMPLOYED with and without the special code", columns = 2, figsize = (10, 4))
+    left, right = chart["axes"]
+    left.hist(values, bins = 50, color = NEUTRAL)
+    left.annotate(
+        f"{DAYS_SPECIAL}: {is_special.sum():,}\n({is_special.mean():.1%})",
+        (DAYS_SPECIAL, is_special.sum()), xytext = (0, 6), textcoords = "offset points", ha = "right"
+    )
+    left.set_xlabel("Days, special code included")
+    left.set_ylabel("Applications")
+    left.xaxis.set_major_locator(plt.MaxNLocator(4))
+    right.hist(values[~is_special] / -365.25, bins = 50, color = PRIMARY)
+    right.set_xlabel("Years employed, special code excluded")
+    for ax in chart["axes"]:
+        ax.yaxis.set_major_formatter("{x:,.0f}")
+    left.xaxis.set_major_formatter("{x:,.0f}")
+
+    return chart["fig"]
+
+
+def plot_distributions(
+    data: pd.DataFrame,
+    factors: dict,
+    title: str,
+    log_factors: list | None = None,
+    columns: int = 3
+) -> plt.Figure:
+
+    """
+    Compare factor distributions of goods and bads.
+
+    Description:
+        Labelled applications only. Each group sums to 100%. Values are
+        cut at the 1st and 99th percentile for display. Factors with at
+        most 30 whole-number values in that range get one bin per value.
+
+    Args:
+        data (pd.DataFrame)                 : Data with TARGET and sample.
+        factors (dict)                      : Series to plot, keyed by axis label.
+        title (str)                         : Figure title.
+        log_factors (list | None)           : Labels shown on a log scale (Default: None).
+        columns (int)                       : Panels per row (Default: 3).
+
+    Returns:
+        plt.Figure: Small multiples.
+    """
+
+    rows = int(np.ceil(len(factors) / columns))
+    chart = create_figure(title, rows = rows, columns = columns, figsize = (4 * columns, 2.9 * rows + 0.5))
+    is_train = data[SAMPLE_COL] != "oot"
+
+    for ax, (label, values) in zip(chart["axes"], factors.items()):
+        shown = values[is_train].dropna().astype(float)
+        low, high = shown.quantile([0.01, 0.99])
+        shown = shown[shown.between(low, high)]
+        is_whole = bool((shown % 1 == 0).all()) and high - low <= 30
+        if log_factors and label in log_factors:
+            edges = np.geomspace(low, high, 31)
+            ax.set_xscale("log")
+            ax.xaxis.set_major_locator(LogLocator(subs = [1, 2, 5]))
+            ax.xaxis.set_minor_locator(NullLocator())
+        elif is_whole:
+            edges = np.arange(low - 0.5, high + 1.5)
+        else:
+            edges = np.linspace(low, high, 31)
+
+        # Goods as background, bads as emphasised line
+        target = data.loc[shown.index, TARGET_COL].astype(int)
+        for group, style in [
+            (0, {"color": NEUTRAL, "label": "Good (0)"}),
+            (1, {"color": PRIMARY, "label": "Bad (1)", "histtype": "step", "linewidth": 2})
+        ]:
+            group_values = shown[target == group]
+            ax.hist(group_values, bins = edges, weights = np.full(len(group_values), 100 / len(group_values)), **style)
+        ax.set_xlabel(label)
+        ax.set_ylabel("% of group")
+        if high >= 10000:
+            ax.xaxis.set_major_formatter(EngFormatter(sep = ""))
+
+    # Hide unused panels, one legend for the figure
+    for ax in chart["axes"][len(factors):]:
+        ax.set_visible(False)
+    handles, labels = chart["axes"][0].get_legend_handles_labels()
+    chart["fig"].legend(handles, labels, loc = "outside upper right", ncols = 2, frameon = False)
+
+    return chart["fig"]
+
+
+def plot_default_rate(
+    summary: pd.DataFrame,
+    average: float,
+    min_applications: int = 100
+) -> plt.Figure:
+
+    """
+    Plot volume and default rate per bin of one factor.
+
+    Description:
+        Two panels that share the bins. Bins below min_applications are
+        labelled as too small instead of showing an unreliable rate.
+
+    Args:
+        summary (pd.DataFrame)              : Output of summarise_default_rate().
+        average (float)                     : Portfolio default rate in %.
+        min_applications (int)              : Fewest applications to show a rate (Default: 100).
+
+    Returns:
+        plt.Figure: Volume bars and default rate dots.
+    """
+
+    shown = summary.sort_values("default_rate_%")
+    labels = shown["bin"].astype(str)
+    chart = create_figure(
+        f"Default rate by {summary['factor'].iloc[0]}", columns = 2,
+        figsize = (9.5, 0.32 * len(shown) + 1.7), sharey = True
+    )
+    volume, rate = chart["axes"]
+    bars = volume.barh(labels, shown["applications"], height = 0.65, color = NEUTRAL)
+    volume.bar_label(bars, fmt = "{:,.0f}", padding = 4, fontsize = 9)
+    volume.set_xlabel("Applications")
+    volume.xaxis.set_major_formatter("{x:,.0f}")
+    volume.xaxis.set_major_locator(plt.MaxNLocator(4))
+    volume.margins(x = 0.22)
+
+    # Default rate with the portfolio average
+    rate.axvline(average, color = MUTED, linestyle = "--", linewidth = 1.2, label = f"Portfolio average {average:.2f}%")
+    is_large = shown["applications"] >= min_applications
+    rate.plot(shown.loc[is_large, "default_rate_%"], labels[is_large], "o", color = PRIMARY, markersize = 8)
+    for label, value, large in zip(labels, shown["default_rate_%"], is_large):
+        text, position = (f"{value:.1f}%", value) if large else (f"n < {min_applications}", 0)
+        is_left = large and value < average #Keeps the text off the average line
+        rate.annotate(
+            text, (position, label), xytext = (-8 if is_left else 8, 0), textcoords = "offset points",
+            ha = "right" if is_left else "left", va = "center", fontsize = 9
+        )
+    rate.set_xlim(0, shown.loc[is_large, "default_rate_%"].max() * 1.25)
+    rate.set_xlabel("Default rate (%)")
+    chart["fig"].legend(loc = "outside upper right", frameon = False)
+
+    return chart["fig"]
+
+
+def plot_missing_default_rate(
+    missing: pd.DataFrame,
+    min_missing: float = 1.0,
+    top: int = 25
+) -> plt.Figure:
+
+    """
+    Compare default rates of missing and non-missing rows.
+
+    Description:
+        Kept factors with a missing share of at least min_missing, the
+        largest differences first.
+
+    Args:
+        missing (pd.DataFrame)              : Output of analyse_missing().
+        min_missing (float)                 : Lowest missing share in % (Default: 1.0).
+        top (int)                           : Number of factors (Default: 25).
+
+    Returns:
+        plt.Figure: Dumbbell chart.
+    """
+
+    shown = missing[(missing["drop_reason"] == "") & (missing["missing_dev_%"] >= min_missing)].copy()
+    shown["gap"] = (shown["default_rate_missing_%"] - shown["default_rate_non_missing_%"]).abs()
+    shown = shown.sort_values("gap", ascending = False).head(top).iloc[::-1]
+    labels = [f"{factor} ({share:.0f}%)" for factor, share in zip(shown["factor"], shown["missing_dev_%"])]
+
+    chart = create_figure("Default rate of missing vs non-missing rows (dev)", figsize = (8.5, 0.29 * len(shown) + 1.5))
+    ax = chart["axes"][0]
+    ax.hlines(labels, shown["default_rate_missing_%"], shown["default_rate_non_missing_%"], color = NEUTRAL, linewidth = 2)
+    ax.plot(shown["default_rate_non_missing_%"], labels, "o", color = SECONDARY, markersize = 7, label = "Non-missing")
+    ax.plot(shown["default_rate_missing_%"], labels, "D", color = PRIMARY, markersize = 7, label = "Missing")
+    ax.set_xlabel("Default rate (%); missing share in brackets")
+    ax.tick_params(axis = "y", labelsize = 9)
+    ax.margins(y = 0.03)
+    ax.legend(frameon = False, loc = "lower right")
+
+    return chart["fig"]
+
+
+def plot_correlation(
+    values: pd.DataFrame,
+    title: str,
+    method: str = "spearman",
+    show_values: bool = True
+) -> plt.Figure:
+
+    """
+    Plot a correlation heatmap.
+
+    Description:
+        Only the lower triangle is shown. Spearman does not depend on
+        outliers; Pearson suits WoE values.
+
+    Args:
+        values (pd.DataFrame)               : Numeric factors.
+        title (str)                         : Chart title.
+        method (str)                        : "spearman" or "pearson" (Default: "spearman").
+        show_values (bool)                  : Print the values in the cells (Default: True).
+
+    Returns:
+        plt.Figure: Heatmap.
+    """
+
+    matrix = values.astype(float).corr(method = method).to_numpy()
+    size = len(matrix)
+    shown = np.ma.masked_where(np.triu(np.ones((size, size), dtype = bool)), matrix)
+    colours = LinearSegmentedColormap.from_list("theme", [SECONDARY, "#f2f4f7", PRIMARY])
+
+    scale = 0.55 if show_values else 0.24
+    chart = create_figure(title, figsize = (scale * size + 3, 0.9 * scale * size + 1.8))
+    ax = chart["axes"][0]
+    image = ax.imshow(shown, cmap = colours, vmin = -1, vmax = 1, aspect = "auto")
+    for row in range(size):
+        for column in range(row if show_values else 0):
+            value = matrix[row, column]
+            ax.text(
+                column, row, f"{value:.2f}", ha = "center", va = "center", fontsize = 8,
+                color = "white" if abs(value) > 0.6 else "#475467"
+            )
+    ax.set_xticks(range(size - 1), values.columns[:-1], rotation = 45, ha = "right", fontsize = 9)
+    ax.set_yticks(range(1, size), values.columns[1:], fontsize = 9)
+    ax.set_ylim(size - 0.5, 0.5)
+    ax.set_xlim(-0.5, size - 1.5)
+    ax.spines[["left", "bottom"]].set_visible(False)
+    ax.tick_params(length = 0)
+    bar = chart["fig"].colorbar(image, ax = ax, shrink = 0.6)
+    bar.outline.set_visible(False)
+
+    return chart["fig"]
+
+
+def plot_sample_default_rate(
+    summary: pd.DataFrame,
+    average: float
+) -> plt.Figure:
+
+    """
+    Compare the default rate of dev and validation.
+
+    Description:
+        The dashed line is the default rate of all labelled applications.
+
+    Args:
+        summary (pd.DataFrame)              : Output of summarise_samples().
+        average (float)                     : Portfolio default rate in %.
+
+    Returns:
+        plt.Figure: Bar chart.
+    """
+
+    shown = summary.loc[["dev", "validation"]]
+    chart = create_figure("Default rate of dev and validation")
+    ax = chart["axes"][0]
+    names = [f"{name}\n{count:,} applications" for name, count in shown["applications"].items()]
+    bars = ax.bar(names, shown["default_rate_%"].astype(float), width = 0.45, color = [PRIMARY, SECONDARY])
+    ax.bar_label(bars, fmt = "{:.3f}%", padding = 6)
+    ax.axhline(average, color = MUTED, linestyle = "--", linewidth = 1.2, label = f"Portfolio average {average:.3f}%")
+    ax.set_ylabel("Default rate (%)")
+    ax.margins(y = 0.3)
+    ax.legend(frameon = False, loc = "upper right")
+
+    return chart["fig"]
+
+
+def plot_iv_ranking(
+    iv_table: pd.DataFrame,
+    cutoff: float,
+    extra: int = 5
+) -> plt.Figure:
+
+    """
+    Plot the IV ranking coloured by IV class.
+
+    Description:
+        Shows every factor that passes the cutoff and the next few below
+        it. The dashed line is the cutoff.
+
+    Args:
+        iv_table (pd.DataFrame)             : Output of build_iv_table().
+        cutoff (float)                      : IV cutoff.
+        extra (int)                         : Factors shown below the cutoff (Default: 5).
+
+    Returns:
+        plt.Figure: Horizontal bar chart.
+    """
+
+    colours = {
+        "Suspicious": "#475467", "Strong": PRIMARY, "Medium": SECONDARY, "Weak": MUTED, "Not useful": NEUTRAL
+    }
+    shown = iv_table.head(int((iv_table["iv"] >= cutoff).sum()) + extra).iloc[::-1]
+    chart = create_figure("IV ranking (dev)", figsize = (8.5, 0.25 * len(shown) + 1.5))
+    ax = chart["axes"][0]
+
+    # One bar group per class for the legend
+    positions = np.arange(len(shown))
+    for name, colour in colours.items():
+        in_class = (shown["iv_class"] == name).to_numpy()
+        if in_class.any():
+            bars = ax.barh(positions[in_class], shown.loc[in_class, "iv"], height = 0.7, color = colour, label = name)
+            ax.bar_label(bars, fmt = "{:.3f}", padding = 4, fontsize = 9)
+    ax.axvline(cutoff, color = MUTED, linestyle = "--", linewidth = 1.2, label = f"Cutoff {cutoff:g}")
+    ax.set_yticks(positions, shown["factor"], fontsize = 9)
+    ax.set_xlabel("Information value")
+    ax.margins(x = 0.1, y = 0.01)
+    ax.legend(frameon = False, loc = "lower right")
+
+    return chart["fig"]
+
+
+def plot_binning(
+    table: pd.DataFrame,
+    average: float
+) -> plt.Figure:
+
+    """
+    Plot volume, default rate and WoE per bin of one factor.
+
+    Description:
+        Three panels that share the bins, in binning order from top to
+        bottom. A higher WoE means lower risk.
+
+    Args:
+        table (pd.DataFrame)                : Output of build_binning_table().
+        average (float)                     : Default rate of the sample in %.
+
+    Returns:
+        plt.Figure: Three horizontal panels.
+    """
+
+    labels = [textwrap.shorten(label, 90, placeholder = " ...") for label in table["bin"]]
+    labels = ["\n".join(textwrap.wrap(label, 34)) for label in labels]
+    lines = sum(max(label.count("\n") + 1, 1.6) for label in labels)
+    positions = np.arange(len(table))
+
+    chart = create_figure(table["factor"].iloc[0], columns = 3, figsize = (11, 0.21 * lines + 1.5), sharey = True)
+    volume, rate, woe = chart["axes"]
+    bars = volume.barh(positions, table["count_%"], height = 0.6, color = NEUTRAL)
+    volume.bar_label(bars, fmt = "{:.1f}%", padding = 4, fontsize = 9)
+    volume.set_xlabel("% of applications")
+    volume.margins(x = 0.2)
+
+    # Default rate with the sample average
+    rate.plot(table["default_rate_%"], positions, "o", color = PRIMARY, markersize = 8)
+    rate.axvline(average, color = MUTED, linestyle = "--", linewidth = 1.2, label = f"Average {average:.2f}%")
+    for position, value in zip(positions, table["default_rate_%"]):
+        is_left = average / 4 < value < average #No room on the left of values near 0
+        rate.annotate(
+            f"{value:.1f}%", (value, position), xytext = (-8 if is_left else 8, 0), textcoords = "offset points",
+            ha = "right" if is_left else "left", va = "center", fontsize = 9
+        )
+    rate.set_xlabel("Default rate (%)")
+    rate.margins(x = 0.3)
+    rate.set_xlim(left = max(rate.get_xlim()[0], 0))
+
+    # WoE around zero
+    bars = woe.barh(positions, table["woe"], height = 0.6, color = SECONDARY)
+    woe.bar_label(bars, fmt = "{:.2f}", padding = 4, fontsize = 9)
+    woe.axvline(0, color = MUTED, linewidth = 1)
+    woe.set_xlabel("WoE")
+    woe.margins(x = 0.25)
+
+    volume.set_yticks(positions, labels, fontsize = 9)
+    volume.set_ylim(len(table) - 0.5, -0.5)
+    chart["fig"].legend(loc = "outside upper right", frameon = False)
+
+    return chart["fig"]

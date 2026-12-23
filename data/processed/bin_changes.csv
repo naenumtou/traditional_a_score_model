@@ -1,0 +1,7 @@
+factor,requested_splits,bins_before,bins_after,iv_before,iv_after,status,splits_match
+NAME_EDUCATION_TYPE,"[['Higher education', 'Academic degree'], ['Incomplete higher', 'Secondary / secondary special', 'Lower secondary']]",3,2,0.048841903976904896,0.04817509196983782,OPTIMAL,True
+NAME_INCOME_TYPE,"[['Pensioner'], ['State servant'], ['Commercial associate'], ['Working', 'Unemployed', 'Businessman', 'Student', 'Maternity leave']]",5,4,0.054702661766019484,0.05466856926939845,OPTIMAL,True
+CODE_GENDER,"[['F', 'XNA'], ['M']]",3,2,0.038745769708882154,0.03874878350615357,OPTIMAL,True
+NAME_FAMILY_STATUS,"[['Widow'], ['Married', 'Unknown'], ['Separated'], ['Civil marriage', 'Single / not married']]",5,4,0.022797145497828734,0.02279788774154047,OPTIMAL,True
+APARTMENTS_AVG,"[0.03865, 0.0723, 0.18885]",5,4,0.031214916077663975,0.03121476323706312,OPTIMAL,True
+BUR_AMT_DEBT_ACTIVE,"[455.625, 222183.8125]",6,3,0.04852711297536147,0.04808178418955411,OPTIMAL,True

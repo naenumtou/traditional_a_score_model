@@ -1,0 +1,8 @@
+step,change,columns_after
+Raw application columns,122,122
+Aggregated factors added,17,139
+Sample column added,1,140
+Dropped: constant,0,140
+Dropped: missing share too high,0,140
+Dropped: building duplicate,-28,112
+Final,0,112

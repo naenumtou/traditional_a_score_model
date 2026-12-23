@@ -1,0 +1,41 @@
+# Column names
+ID_COL = "SK_ID_CURR"
+TARGET_COL = "TARGET"
+SAMPLE_COL = "sample"
+
+# Sampling
+TEST_SIZE = 0.30
+RANDOM_STATE = 42
+
+# Data preparation
+DAYS_SPECIAL = 365243
+RECENT_DAYS = 365
+MAX_MISSING_SHARE = 0.95
+
+# Binning
+MIN_BIN_SIZE = 0.05
+MAX_N_BINS = 6
+CAT_CUTOFF = 0.01
+MIN_SPECIAL_SHARE = 0.01
+
+# Factor selection
+IV_START = 0.02
+IV_SUSPICIOUS = 0.50
+MAX_EIGVAL2 = 1.0
+MAX_SELECTED_MISSING = 0.30
+
+# Logistic regression
+P_VALUE_MAX = 0.05
+VIF_MAX = 5.0
+
+# Score scaling (BASE_ODDS is good:bad)
+BASE_SCORE = 600
+BASE_ODDS = 50
+PDO = 20
+
+# Score bands
+BAND_WIDTH = 20
+MIN_BAND_SHARE = 0.05
+
+# Stability
+MIN_N_STABILITY = 30

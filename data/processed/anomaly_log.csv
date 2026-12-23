@@ -1,0 +1,71 @@
+table,column,issue,affected_rows,affected_%,default_rate_%,treatment,status
+application_train,CODE_GENDER,Placeholder category XNA,4,0.0013007664766463637,0.0,Keep as its own category,Rule
+application_train,AMT_INCOME_TOTAL,"Extreme value above 10 x p99 (max 117,000,000)",5,0.0016259580958079547,20.0,Keep; binning absorbs outliers,Rule
+application_train,NAME_FAMILY_STATUS,Placeholder category Unknown,2,0.0006503832383231819,0.0,Keep as its own category,Rule
+application_train,DAYS_EMPLOYED,Sentinel value 365243,55374,18.00716071945394,5.399646043269405,Keep; optbinning special code,Rule
+application_train,ORGANIZATION_TYPE,Placeholder category XNA,55374,18.00716071945394,5.399646043269405,Keep as its own category,Rule
+application_train,OBS_30_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 348),1,0.00032519161916159093,0.0,Keep; binning absorbs outliers,Rule
+application_train,DEF_30_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 34),1,0.00032519161916159093,0.0,Keep; binning absorbs outliers,Rule
+application_train,OBS_60_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 344),1,0.00032519161916159093,0.0,Keep; binning absorbs outliers,Rule
+application_train,DEF_60_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 24),1,0.00032519161916159093,0.0,Keep; binning absorbs outliers,Rule
+application_train,AMT_REQ_CREDIT_BUREAU_QRT,Extreme value above 10 x p99 (max 261),1,0.00032519161916159093,0.0,Keep; binning absorbs outliers,Rule
+application_test,DAYS_EMPLOYED,Sentinel value 365243,9274,19.02593139668472,,Keep; optbinning special code,Rule
+application_test,REGION_RATING_CLIENT_W_CITY,Below expected minimum 1,1,0.0020515345478417856,,Set to missing,Decided
+application_test,ORGANIZATION_TYPE,Placeholder category XNA,9274,19.02593139668472,,Keep as its own category,Rule
+application_test,OBS_30_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 354),3,0.006154603643525358,,Keep; binning absorbs outliers,Rule
+application_test,DEF_30_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 34),3,0.006154603643525358,,Keep; binning absorbs outliers,Rule
+application_test,OBS_60_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 351),3,0.006154603643525358,,Keep; binning absorbs outliers,Rule
+application_test,DEF_60_CNT_SOCIAL_CIRCLE,Extreme value above 10 x p99 (max 24),3,0.006154603643525358,,Keep; binning absorbs outliers,Rule
+application_bureau,DAYS_CREDIT_ENDDATE,Below expected minimum -36525,134,0.007806910630681858,,None; column not used,Info
+application_bureau,DAYS_ENDDATE_FACT,Below expected minimum -36525,1,5.826052709464073e-05,,None; column not used,Info
+application_bureau,AMT_CREDIT_MAX_OVERDUE,"Extreme value above 10 x p99 (max 115,987,185)",305,0.017769460763865423,,Keep; binning absorbs outliers,Rule
+application_bureau,AMT_CREDIT_SUM,"Extreme value above 10 x p99 (max 585,000,000)",80,0.004660842167571258,,Keep; binning absorbs outliers,Rule
+application_bureau,AMT_CREDIT_SUM_DEBT,Below expected minimum 0,8418,0.4904371170826856,,Set to 0,Decided
+application_bureau,AMT_CREDIT_SUM_DEBT,"Extreme value above 10 x p99 (max 170,100,000)",72,0.004194757950814133,,Keep; binning absorbs outliers,Rule
+application_bureau,AMT_CREDIT_SUM_LIMIT,Below expected minimum 0,351,0.0204494450102189,,None; column not used,Info
+application_bureau,AMT_CREDIT_SUM_LIMIT,"Extreme value above 10 x p99 (max 4,705,600)",27,0.0015730342315552995,,Keep; binning absorbs outliers,Info
+application_bureau,DAYS_CREDIT_UPDATE,Below expected minimum -36525,95,0.00553475007399087,,None; column not used,Info
+application_bureau,DAYS_CREDIT_UPDATE,Above expected maximum 0,17,0.0009904289606088924,,None; column not used,Info
+application_bureau,AMT_ANNUITY,"Extreme value above 10 x p99 (max 118,453,424)",398,0.02318768978366701,,Keep; binning absorbs outliers,Info
+application_previous,NAME_CONTRACT_TYPE,Placeholder category XNA,346,0.02071590826085759,,Keep as its own category,Rule
+application_previous,AMT_DOWN_PAYMENT,Below expected minimum 0,2,0.00011974513445582423,,None; column not used,Info
+application_previous,AMT_DOWN_PAYMENT,"Extreme value above 10 x p99 (max 3,060,045)",91,0.005448403617740002,,Keep; binning absorbs outliers,Info
+application_previous,RATE_DOWN_PAYMENT,Below expected minimum 0,2,0.00011974513445582423,,None; column not used,Info
+application_previous,NAME_CASH_LOAN_PURPOSE,Placeholder category XNA,677918,40.588691030011724,,Keep as its own category,Rule
+application_previous,NAME_CASH_LOAN_PURPOSE,Placeholder category XAP,922661,55.242082751072616,,Keep as its own category,Rule
+application_previous,NAME_PAYMENT_TYPE,Placeholder category XNA,627384,37.56309071771641,,Keep as its own category,Rule
+application_previous,CODE_REJECT_REASON,Placeholder category XNA,5244,0.3139717425431711,,Keep as its own category,Rule
+application_previous,CODE_REJECT_REASON,Placeholder category XAP,1353093,81.01315160811728,,Keep as its own category,Rule
+application_previous,NAME_CLIENT_TYPE,Placeholder category XNA,1941,0.11621265298937741,,Keep as its own category,Rule
+application_previous,NAME_GOODS_CATEGORY,Placeholder category XNA,950809,56.92737577340389,,Keep as its own category,Rule
+application_previous,NAME_PORTFOLIO,Placeholder category XNA,372230,22.286365699245724,,Keep as its own category,Rule
+application_previous,NAME_PRODUCT_TYPE,Placeholder category XNA,1063666,63.68441409304436,,Keep as its own category,Rule
+application_previous,SELLERPLACE_AREA,Below expected minimum 0,762675,45.66331021054787,,None; column not used,Info
+application_previous,NAME_SELLER_INDUSTRY,Placeholder category XNA,855720,51.23415322826895,,Keep as its own category,Rule
+application_previous,NAME_YIELD_GROUP,Placeholder category XNA,517215,30.96698985878456,,Keep as its own category,Rule
+application_previous,DAYS_FIRST_DRAWING,Sentinel value 365243,934444,55.94756121071911,,Set to missing before aggregation,Rule
+application_previous,DAYS_FIRST_DUE,Sentinel value 365243,40645,2.4335204949784877,,Set to missing before aggregation,Rule
+application_previous,DAYS_LAST_DUE_1ST_VERSION,Sentinel value 365243,93864,5.619878650280742,,Set to missing before aggregation,Rule
+application_previous,DAYS_LAST_DUE,Sentinel value 365243,211221,12.646343522446823,,Set to missing before aggregation,Rule
+application_previous,DAYS_TERMINATION,Sentinel value 365243,225913,13.525991280159309,,Set to missing before aggregation,Rule
+application_train,"FLAG_OWN_CAR, OWN_CAR_AGE",Owns a car but car age is missing,5,0.0016259580958079547,0.0,Keep as missing,Info
+application_test,"FLAG_OWN_CAR, OWN_CAR_AGE",Owns a car but car age is missing,1,0.0020515345478417856,,Keep as missing,Info
+application_bureau,DAYS_CREDIT,Opened on the application date (0),25,0.0014565131773660181,,Remove; only records before the application,Rule
+application_bureau,CREDIT_CURRENCY,Not in currency 1; sums mix currencies,1408,0.08203082214925415,,Keep; known limitation,Decided
+application_bureau,"CREDIT_ACTIVE, DAYS_ENDDATE_FACT",Active credit with an actual end date,1969,0.11471497784934759,,None; status is used as reported,Info
+application_bureau,"CREDIT_ACTIVE, AMT_CREDIT_SUM_DEBT",Closed credit with debt above 0,6618,0.38556816831233237,,None; debt is summed over active credits only,Info
+application_bureau,"CREDIT_ACTIVE, AMT_CREDIT_SUM_DEBT",Active credit with missing debt,73547,4.284886986229542,,Keep as missing,Decided
+application_previous,FLAG_LAST_APPL_PER_CONTRACT,Duplicate application of one contract (N),8475,0.5074200072565551,,Keep only Y rows,Rule
+application_previous,NFLAG_LAST_APPL_IN_DAY,Not the last application of the day (0),5900,0.35324814664468146,,Keep,Decided
+application_previous,AMT_APPLICATION,Approved with application amount 0,45304,2.7124667856933304,,Excluded from PREV_CREDIT_TO_APP by its definition,Rule
+application_test,FLAG_DOCUMENT_2,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_10,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_12,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_13,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_14,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_15,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_16,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_17,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_19,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_20,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info
+application_test,FLAG_DOCUMENT_21,Constant in this file only,48744,100.0,,Keep; varies in the other application file,Info

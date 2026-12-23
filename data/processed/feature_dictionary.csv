@@ -1,0 +1,18 @@
+factor,source_table,logic,time_window,missing_when
+BUR_CNT_CREDIT,application_bureau,Count of credits,All history,No history
+BUR_CNT_ACTIVE,application_bureau,Count with CREDIT_ACTIVE = Active,All history,No history
+BUR_CNT_CREDIT_RECENT,application_bureau,Count with DAYS_CREDIT >= -365,Last 365 days,No history
+BUR_DAYS_LAST_CREDIT,application_bureau,Max DAYS_CREDIT,All history,No history
+BUR_AMT_DEBT_ACTIVE,application_bureau,Sum AMT_CREDIT_SUM_DEBT over active credits; 0 without active credit,At application,No history. Debt missing on all active credits
+BUR_AMT_OVERDUE,application_bureau,Sum AMT_CREDIT_SUM_OVERDUE,At application,No history
+BUR_MAX_DAY_OVERDUE,application_bureau,Max CREDIT_DAY_OVERDUE,At application,No history
+BUR_MAX_AMT_OVERDUE,application_bureau,Max AMT_CREDIT_MAX_OVERDUE,All history,No history. Value missing on all credits
+BUR_CC_UTIL_ACTIVE,application_bureau,Sum AMT_CREDIT_SUM_DEBT / sum AMT_CREDIT_SUM over active credit cards with a debt value,At application,"No history. No active card, debt missing on all active cards, or credit amount 0"
+PREV_CNT_APP,application_previous,Count of applications,All history,No history
+PREV_CNT_APPROVED,application_previous,Count with NAME_CONTRACT_STATUS = Approved,All history,No history
+PREV_CNT_REFUSED,application_previous,Count with NAME_CONTRACT_STATUS = Refused,All history,No history
+PREV_REFUSAL_RATE,application_previous,PREV_CNT_REFUSED / PREV_CNT_APP,All history,No history
+PREV_CNT_APP_RECENT,application_previous,Count with DAYS_DECISION >= -365,Last 365 days,No history
+PREV_CNT_REFUSED_RECENT,application_previous,Refused count with DAYS_DECISION >= -365,Last 365 days,No history
+PREV_DAYS_LAST_APP,application_previous,Max DAYS_DECISION,All history,No history
+PREV_CREDIT_TO_APP,application_previous,Mean AMT_CREDIT / AMT_APPLICATION over approved applications with AMT_APPLICATION > 0,All history,No history. No approved application with AMT_APPLICATION > 0

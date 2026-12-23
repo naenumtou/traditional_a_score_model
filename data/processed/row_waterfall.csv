@@ -1,0 +1,8 @@
+table,stage,dev,validation,oot,total
+Applications,Raw,215257,92254,48744,356255
+Applications,After cleaning,215257,92254,48744,356255
+Applications,Final,215257,92254,48744,356255
+Bureau records,Raw,1025129,440196,251103,1716428
+Bureau records,After cleaning,1025128,440193,251082,1716403
+Previous applications,Raw,991165,422536,256513,1670214
+Previous applications,After cleaning,986095,420292,255352,1661739
