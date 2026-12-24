@@ -10,7 +10,10 @@
 | 02 | Steps 1 to 4: binning and IV table | Done 2026-12-23 |
 | 02 | Step 5: bin review of 46 factors | Reviewed 2026-12-23, six factors changed |
 | 02 | Steps 6 to 8: WoE, clustering, selection | Approved 2026-12-23 |
-| 03 to 05 | | Not started |
+| 03 | Backward elimination, candidate model | Done 2026-12-24 |
+| 03 | Factor review, final model | Done 2026-12-24, no manual overrides |
+| 03 | Full notebook | Approved 2026-12-24 |
+| 04 to 05 | | Not started |
 
 ## Decisions
 
@@ -28,6 +31,7 @@
 | 2026-12-23 | nb02 IV cutoff: 0.02 (47 factors pass). Factors that cannot be split into two regular bins are removed: `EMERGENCYSTATE_MODE`. 46 factors go to the bin review |
 | 2026-12-23 | nb02 bin changes, fixed splits: `NAME_EDUCATION_TYPE` Academic degree with Higher education; `NAME_INCOME_TYPE` Unemployed, Businessman, Student, Maternity leave with Working; `CODE_GENDER` XNA with F; `NAME_FAMILY_STATUS` Unknown with Married; `APARTMENTS_AVG` splits 0.03865, 0.0723, 0.18885; `BUR_AMT_DEBT_ACTIVE` splits 455.625, 222183.8125 (the owner asked to merge similar bins; Claude chose these split points) |
 | 2026-12-23 | nb02 selection rule changed by the owner: highest IV per cluster among factors with at most 30% missing on dev (`MAX_SELECTED_MISSING`). Clusters without such a factor get no representative |
+| 2026-12-24 | nb03 factor review: no factor forced in or out. The candidate model with 10 factors is the final model |
 
 ## Open issues
 
@@ -45,7 +49,9 @@
 - All 17 aggregated factors were also recomputed in SQL from the raw files and match for all 356,255 applications (one-off check, not in the notebook).
 - Factors selected in nb02 (10): `EXT_SOURCE_3`, `EXT_SOURCE_2`, `DAYS_EMPLOYED`, `PREV_REFUSAL_RATE`, `ORGANIZATION_TYPE`, `AMT_GOODS_PRICE`, `PREV_CREDIT_TO_APP`, `DAYS_LAST_PHONE_CHANGE`, `REG_CITY_NOT_WORK_CITY`, `FLAG_DOCUMENT_3`. Clusters without a representative: 0 (building attributes) and 9 (`BUR_CC_UTIL_ACTIVE`, `BUR_MAX_AMT_OVERDUE`).
 - `application_train_woe` and `application_test_woe` were exported to R2 on 2026-12-23 with the WoE of all 46 factors, so factors can be forced in at nb03. The selection rule does not change these files. nb02 is saved with `EXPORT = False`.
+- nb03 candidate model (2026-12-24): backward elimination dropped none of the 10 factors. Highest p-value 3.2e-07 (`REG_CITY_NOT_WORK_CITY`), highest VIF 1.43 (`DAYS_EMPLOYED`), all coefficients negative. `elimination_log.csv` therefore holds only its header. Coefficients and VIF were cross-checked with scikit-learn (one-off check, not in the notebook).
+- `model/logistic_model.pkl` holds the factors, intercept and coefficients only, not the statsmodels result, which would carry the development sample.
 
 ## Next step
 
-nb03 (logistic regression, backward elimination), starting from the 10 factors selected in nb02. Consider forcing in `BUR_CNT_CREDIT_RECENT` and `DAYS_BIRTH` at the factor review.
+nb04 (score development).

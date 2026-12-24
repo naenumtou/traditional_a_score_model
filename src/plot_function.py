@@ -527,3 +527,80 @@ def plot_binning(
     chart["fig"].legend(loc = "outside upper right", frameon = False)
 
     return chart["fig"]
+
+
+def plot_coefficients(
+    table: pd.DataFrame,
+    title: str
+) -> plt.Figure:
+
+    """
+    Plot the coefficients with 95% confidence intervals.
+
+    Description:
+        Leaves out the intercept. Every WoE coefficient should lie left of
+        zero, because a higher WoE means lower risk.
+
+    Args:
+        table (pd.DataFrame)                : Output of build_model_table().
+        title (str)                         : Chart title.
+
+    Returns:
+        plt.Figure: Point and interval chart.
+    """
+
+    shown = table[table["factor"] != "const"].iloc[::-1]
+    positions = np.arange(len(shown))
+    chart = create_figure(title, figsize = (8.5, 0.4 * len(shown) + 1.5))
+    ax = chart["axes"][0]
+    ax.errorbar(
+        shown["coefficient"], positions, xerr = 1.96 * shown["std_error"], fmt = "o", color = PRIMARY,
+        markersize = 7, linewidth = 2, capsize = 4, label = "Coefficient, 95% interval"
+    )
+    for position, value in zip(positions, shown["coefficient"]):
+        ax.annotate(
+            f"{value:.3f}", (value, position), xytext = (0, 8), textcoords = "offset points", ha = "center", fontsize = 9
+        )
+    ax.axvline(0, color = MUTED, linestyle = "--", linewidth = 1.2)
+    ax.set_yticks(positions, shown["factor"], fontsize = 9)
+    ax.set_ylim(-0.6, len(shown) - 0.2)
+    ax.set_xlabel("Coefficient")
+    chart["fig"].legend(loc = "outside lower right", frameon = False)
+
+    return chart["fig"]
+
+
+def plot_vif(
+    table: pd.DataFrame,
+    limit: float,
+    title: str
+) -> plt.Figure:
+
+    """
+    Plot the VIF of every factor.
+
+    Description:
+        Leaves out the intercept. The dashed line is the highest allowed
+        VIF.
+
+    Args:
+        table (pd.DataFrame)                : Output of build_model_table().
+        limit (float)                       : Highest allowed VIF.
+        title (str)                         : Chart title.
+
+    Returns:
+        plt.Figure: Horizontal bar chart.
+    """
+
+    shown = table[table["factor"] != "const"].sort_values("vif")
+    chart = create_figure(title, figsize = (8.5, 0.35 * len(shown) + 1.5))
+    ax = chart["axes"][0]
+    bars = ax.barh(shown["factor"], shown["vif"], height = 0.6, color = PRIMARY)
+    ax.bar_label(bars, fmt = "{:.2f}", padding = 4, fontsize = 9)
+    ax.axvline(limit, color = MUTED, linestyle = "--", linewidth = 1.2, label = f"Limit {limit:g}")
+    ax.tick_params(axis = "y", labelsize = 9)
+    ax.set_xlim(0, max(limit, shown["vif"].max()) * 1.12)
+    ax.set_xlabel("VIF")
+    chart["fig"].legend(loc = "outside lower right", frameon = False)
+
+    return chart["fig"]
