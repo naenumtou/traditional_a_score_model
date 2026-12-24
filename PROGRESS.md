@@ -13,7 +13,8 @@
 | 03 | Backward elimination, candidate model | Done 2026-12-24 |
 | 03 | Factor review, final model | Done 2026-12-24, no manual overrides |
 | 03 | Full notebook | Approved 2026-12-24 |
-| 04 to 05 | | Not started |
+| 04 | Scorecard, score bands, full notebook | Approved 2026-12-24 |
+| 05 | | Not started |
 
 ## Decisions
 
@@ -32,6 +33,7 @@
 | 2026-12-23 | nb02 bin changes, fixed splits: `NAME_EDUCATION_TYPE` Academic degree with Higher education; `NAME_INCOME_TYPE` Unemployed, Businessman, Student, Maternity leave with Working; `CODE_GENDER` XNA with F; `NAME_FAMILY_STATUS` Unknown with Married; `APARTMENTS_AVG` splits 0.03865, 0.0723, 0.18885; `BUR_AMT_DEBT_ACTIVE` splits 455.625, 222183.8125 (the owner asked to merge similar bins; Claude chose these split points) |
 | 2026-12-23 | nb02 selection rule changed by the owner: highest IV per cluster among factors with at most 30% missing on dev (`MAX_SELECTED_MISSING`). Clusters without such a factor get no representative |
 | 2026-12-24 | nb03 factor review: no factor forced in or out. The candidate model with 10 factors is the final model |
+| 2026-12-24 | nb04 approved with 5 score bands. **KS on validation fails the traffic light** (33.76% at band level, limit 34%; dev 34.06% is Monitor). The owner accepts this: keep the model, do not add factors or change bands to lift the KS, and report the Fail as it is in nb05 and the README |
 
 ## Open issues
 
@@ -39,6 +41,7 @@
 2. `EXT_SOURCE_1` is missing in 56.4% of dev and 42.1% of OOT, the only factor with a gap above 5 points.
 3. Name of the nb05 output `application_score_oot_result`: confirm before nb05.
 4. nb02 clusters are loose for some factors: `EXT_SOURCE_2` (RS_Own 0.22), `DAYS_LAST_PHONE_CHANGE` (0.17) and `EXT_SOURCE_3` (0.35) represent clusters they are only weakly related to. Dropped factors such as `BUR_CNT_CREDIT_RECENT` (IV 0.091), `DAYS_BIRTH` (0.088), `REGION_RATING_CLIENT_W_CITY` (0.052), `NAME_EDUCATION_TYPE` (0.048) and `CODE_GENDER` (0.039) can be forced in at the nb03 factor review.
+5. Band-level KS is close to the nb05 Fail limit (34%): dev 34.06% (Monitor), validation 33.76% (Fail). The row-level KS on validation is 33.86%, so finer bands would not solve it. Accepted by the owner on 2026-12-24; must be noted in the nb05 conclusion and the README. Band-level Gini is 43.4% on dev and 43.0% on validation (Pass).
 
 ## Notes
 
@@ -51,7 +54,10 @@
 - `application_train_woe` and `application_test_woe` were exported to R2 on 2026-12-23 with the WoE of all 46 factors, so factors can be forced in at nb03. The selection rule does not change these files. nb02 is saved with `EXPORT = False`.
 - nb03 candidate model (2026-12-24): backward elimination dropped none of the 10 factors. Highest p-value 3.2e-07 (`REG_CITY_NOT_WORK_CITY`), highest VIF 1.43 (`DAYS_EMPLOYED`), all coefficients negative. `elimination_log.csv` therefore holds only its header. Coefficients and VIF were cross-checked with scikit-learn (one-off check, not in the notebook).
 - `model/logistic_model.pkl` holds the factors, intercept and coefficients only, not the statsmodels result, which would carry the development sample.
+- nb04 (2026-12-24): bands `< 540`, `540 to 559`, `560 to 579`, `580 to 599`, `>= 600`. Only small tails were merged; no default rate reversal in dev or validation. The score is the sum of the integer points, at most about 3 points away from the unrounded score. Band 1 is the riskiest.
+- `model/scorecard.pkl` holds the scorecard, band edges and band PD for nb05.
+- `application_score` was exported to R2 on 2026-12-24 and verified. nb04 is saved with `EXPORT = False`.
 
 ## Next step
 
-nb04 (score development).
+nb05 (score evaluation), including the note on the KS Fail in the conclusion. The OOT result is not exported until the owner confirms its name (`application_score_oot_result` in the spec).

@@ -604,3 +604,81 @@ def plot_vif(
     chart["fig"].legend(loc = "outside lower right", frameon = False)
 
     return chart["fig"]
+
+
+def plot_score_distribution(
+    data: pd.DataFrame,
+    title: str,
+    bin_width: int = 5
+) -> plt.Figure:
+
+    """
+    Plot the score distribution of goods and bads.
+
+    Description:
+        Each group sums to 100%, so the shapes can be compared although
+        bads are rare. Dashed lines mark the mean scores.
+
+    Args:
+        data (pd.DataFrame)                 : Sample with score and TARGET.
+        title (str)                         : Chart title.
+        bin_width (int)                     : Histogram bin width in points (Default: 5).
+
+    Returns:
+        plt.Figure: Two overlaid histograms.
+    """
+
+    low, high = data["score"].min() // bin_width * bin_width, data["score"].max() + 2 * bin_width
+    edges = np.arange(low, high, bin_width)
+    chart = create_figure(title, figsize = (8.5, 4.5))
+    ax = chart["axes"][0]
+    for value, name, colour in [(0, "Goods", SECONDARY), (1, "Bads", PRIMARY)]:
+        scores = data.loc[data[TARGET_COL] == value, "score"]
+        share = np.histogram(scores, edges)[0] / len(scores) * 100
+        ax.stairs(share, edges, fill = True, color = colour, alpha = 0.3)
+        ax.stairs(share, edges, color = colour, linewidth = 2, label = f"{name}, mean {scores.mean():.0f}")
+        ax.axvline(scores.mean(), color = colour, linestyle = "--", linewidth = 1.2)
+    ax.set_xlabel("Score")
+    ax.set_ylabel("% of group")
+    ax.set_ylim(bottom = 0)
+    ax.legend(frameon = False, loc = "upper left")
+
+    return chart["fig"]
+
+
+def plot_band_default_rate(
+    band_table: pd.DataFrame,
+    title: str
+) -> plt.Figure:
+
+    """
+    Compare the default rate per score band of dev and validation.
+
+    Description:
+        Bands run from the riskiest to the safest. Labels give the dev
+        and validation values above and below the points.
+
+    Args:
+        band_table (pd.DataFrame)           : Band tables of both samples, stacked, with a sample column.
+        title (str)                         : Chart title.
+
+    Returns:
+        plt.Figure: Line chart with two series.
+    """
+
+    chart = create_figure(title, figsize = (8.5, 4.5))
+    ax = chart["axes"][0]
+    for name, colour, shift in [("dev", PRIMARY, 12), ("validation", SECONDARY, -18)]:
+        shown = band_table[band_table[SAMPLE_COL] == name]
+        ax.plot(shown["score_range"], shown["default_rate_%"], "o-", color = colour, linewidth = 2, markersize = 6, label = name.capitalize())
+        for position, value in enumerate(shown["default_rate_%"]):
+            ax.annotate(
+                f"{value:.1f}%", (position, value), xytext = (0, shift), textcoords = "offset points",
+                ha = "center", fontsize = 9, color = colour
+            )
+    ax.set_xlabel("Score band")
+    ax.set_ylabel("Default rate (%)")
+    ax.margins(y = 0.15)
+    ax.legend(frameon = False)
+
+    return chart["fig"]

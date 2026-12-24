@@ -54,3 +54,52 @@ def calculate_iv(
     """
 
     return calculate_psi(bads, goods, min_share = min_share)
+
+
+def calculate_auc(
+    goods: pd.Series,
+    bads: pd.Series
+) -> float:
+
+    """
+    AUC at score band level.
+
+    Description:
+        AUC = sum over bands of 0.5 * (step in cumulative good share) *
+        (cumulative bad share of this and the previous band). Bands must
+        be ordered from the riskiest upward.
+
+    Args:
+        goods (pd.Series)                   : Goods per band, riskiest band first.
+        bads (pd.Series)                    : Bads per band, riskiest band first.
+
+    Returns:
+        float: AUC as a fraction.
+    """
+
+    cum_good = np.r_[0, np.cumsum(goods) / np.sum(goods)]
+    cum_bad = np.r_[0, np.cumsum(bads) / np.sum(bads)]
+
+    return float((0.5 * np.diff(cum_good) * (cum_bad[1:] + cum_bad[:-1])).sum())
+
+
+def calculate_gini(
+    goods: pd.Series,
+    bads: pd.Series
+) -> float:
+
+    """
+    Gini at score band level.
+
+    Description:
+        Gini = 2 * AUC - 1.
+
+    Args:
+        goods (pd.Series)                   : Goods per band, riskiest band first.
+        bads (pd.Series)                    : Bads per band, riskiest band first.
+
+    Returns:
+        float: Gini as a fraction.
+    """
+
+    return 2 * calculate_auc(goods, bads) - 1
