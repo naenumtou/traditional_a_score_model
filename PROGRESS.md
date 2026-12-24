@@ -62,4 +62,4 @@
 
 ## Next step
 
-Write the README (including the KS Fail).
+README and its charts in `images/` are published (2026-12-24). All five notebooks are approved. Optional: add an overview image as `images/overview.png` to the Overview section of the README.
