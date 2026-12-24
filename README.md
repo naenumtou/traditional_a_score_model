@@ -13,6 +13,8 @@ This repository builds an application scorecard (A-score) on the [Home Credit De
 
 ## Overview
 
+<p align="center"><img width="896" height="504" alt="Overview of the A-score development in five steps: data preparation, factor selection, logistic regression, score development and score evaluation" src="images/overview.jpg" /></p>
+
 The implementation emphasises:
 
 - One documented method from raw data to score evaluation, in five notebooks
