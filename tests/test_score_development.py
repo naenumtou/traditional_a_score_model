@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from src.features_selection import build_binning_model, build_binning_table, fit_binners, transform_woe
 from src.logistic_regression import predict_pd
-from src.score_development import build_band_table, build_scorecard, calculate_scaling, fit_bands, score_applications
+from src.score_development import build_band_table, build_implied_band_table, build_scorecard, calculate_scaling, fit_bands, score_applications
 
 MODEL = {"factors": ["a", "b"], "intercept": -2.4, "coefficients": pd.Series({"a": -0.8, "b": -0.5})}
 
@@ -56,3 +56,9 @@ def test_bands_merge_tails_and_reversals():
     assert table["n"].sum() == 1000
     assert table["score_range"].tolist() == ["< 540", "540 to 579", ">= 580"]
     assert table[["cum_bad_%", "cum_good_%"]].iloc[-1].tolist() == pytest.approx([100, 100])
+
+
+def test_implied_table_uses_band_pd():
+    table = build_implied_band_table(pd.Series([500] * 10 + [600] * 30), [550], pd.Series({1: 0.2, 2: 0.1}))
+    assert table["bads"].tolist() == pytest.approx([2, 3])
+    assert table["goods"].tolist() == pytest.approx([8, 27])

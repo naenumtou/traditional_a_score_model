@@ -156,6 +156,44 @@ def assign_bands(
     return pd.Series(np.digitize(score, edges) + 1, index = score.index, name = "score_band")
 
 
+def summarise_bands(
+    count: pd.Series,
+    bads: pd.Series,
+    edges: list
+) -> pd.DataFrame:
+
+    """
+    Build the band table from counts per band.
+
+    Description:
+        Cumulative shares run from the riskiest band upward.
+
+    Args:
+        count (pd.Series)                   : Applications per band, band 1 first.
+        bads (pd.Series)                    : Bads per band, band 1 first.
+        edges (list)                        : Inner band edges, ascending.
+
+    Returns:
+        pd.DataFrame: One row per band.
+    """
+
+    goods = count - bads
+    inner = [f"{low} to {high - 1}" for low, high in zip(edges[:-1], edges[1:])]
+
+    return pd.DataFrame({
+        "band": list(range(1, len(edges) + 2)),
+        "score_range": [f"< {edges[0]}", *inner, f">= {edges[-1]}"] if edges else ["All"],
+        "n": count.to_numpy(),
+        "population_%": (count / count.sum() * 100).to_numpy(),
+        "goods": goods.to_numpy(),
+        "bads": bads.to_numpy(),
+        "default_rate_%": (bads / count * 100).to_numpy(),
+        "odds": (goods / bads.where(bads > 0)).to_numpy(),
+        "cum_bad_%": (bads.cumsum() / bads.sum() * 100).to_numpy(),
+        "cum_good_%": (goods.cumsum() / goods.sum() * 100).to_numpy()
+    })
+
+
 def build_band_table(
     data: pd.DataFrame,
     edges: list
@@ -165,7 +203,7 @@ def build_band_table(
     Summarise one sample per score band.
 
     Description:
-        Cumulative shares run from the riskiest band upward.
+        Uses the actual goods and bads of the sample.
 
     Args:
         data (pd.DataFrame)                 : Sample with score and TARGET.
@@ -177,22 +215,39 @@ def build_band_table(
 
     bands = range(1, len(edges) + 2)
     target = data[TARGET_COL].astype(int).groupby(assign_bands(data["score"], edges))
-    count, bads = target.size().reindex(bands, fill_value = 0), target.sum().reindex(bands, fill_value = 0)
-    goods = count - bads
-    inner = [f"{low} to {high - 1}" for low, high in zip(edges[:-1], edges[1:])]
 
-    return pd.DataFrame({
-        "band": list(bands),
-        "score_range": [f"< {edges[0]}", *inner, f">= {edges[-1]}"] if edges else ["All"],
-        "n": count.to_numpy(),
-        "population_%": (count / count.sum() * 100).to_numpy(),
-        "goods": goods.to_numpy(),
-        "bads": bads.to_numpy(),
-        "default_rate_%": (bads / count * 100).to_numpy(),
-        "odds": (goods / bads.where(bads > 0)).to_numpy(),
-        "cum_bad_%": (bads.cumsum() / bads.sum() * 100).to_numpy(),
-        "cum_good_%": (goods.cumsum() / goods.sum() * 100).to_numpy()
-    })
+    return summarise_bands(
+        target.size().reindex(bands, fill_value = 0), target.sum().reindex(bands, fill_value = 0), edges
+    )
+
+
+def build_implied_band_table(
+    score: pd.Series,
+    edges: list,
+    band_pd: pd.Series
+) -> pd.DataFrame:
+
+    """
+    Summarise a sample without TARGET per score band.
+
+    Description:
+        Implied bads = applications * dev band PD. The figures only
+        reflect the mix of the population over the bands, not its actual
+        performance.
+
+    Args:
+        score (pd.Series)                   : Scores of the sample.
+        edges (list)                        : Inner band edges, ascending.
+        band_pd (pd.Series)                 : Dev default rate per band, as a fraction.
+
+    Returns:
+        pd.DataFrame: One row per band.
+    """
+
+    bands = range(1, len(edges) + 2)
+    count = assign_bands(score, edges).value_counts().reindex(bands, fill_value = 0)
+
+    return summarise_bands(count, count * band_pd.reindex(bands), edges)
 
 
 def fit_bands(

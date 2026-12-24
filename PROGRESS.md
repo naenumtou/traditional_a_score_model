@@ -14,7 +14,7 @@
 | 03 | Factor review, final model | Done 2026-12-24, no manual overrides |
 | 03 | Full notebook | Approved 2026-12-24 |
 | 04 | Scorecard, score bands, full notebook | Approved 2026-12-24 |
-| 05 | | Not started |
+| 05 | Score evaluation, full notebook | Approved 2026-12-24, OOT result not exported (owner's decision) |
 
 ## Decisions
 
@@ -34,12 +34,13 @@
 | 2026-12-23 | nb02 selection rule changed by the owner: highest IV per cluster among factors with at most 30% missing on dev (`MAX_SELECTED_MISSING`). Clusters without such a factor get no representative |
 | 2026-12-24 | nb03 factor review: no factor forced in or out. The candidate model with 10 factors is the final model |
 | 2026-12-24 | nb04 approved with 5 score bands. **KS on validation fails the traffic light** (33.76% at band level, limit 34%; dev 34.06% is Monitor). The owner accepts this: keep the model, do not add factors or change bands to lift the KS, and report the Fail as it is in nb05 and the README |
+| 2026-12-24 | nb05 approved. The OOT result is **not** exported to R2; nb05 stays at `EXPORT = False` |
 
 ## Open issues
 
 1. PSI of raw `application_train` vs OOT is above 25% for `AMT_REQ_CREDIT_BUREAU_MON` (44.6%) and `AMT_REQ_CREDIT_BUREAU_QRT` (31.0%), and between 10% and 25% for `NAME_CONTRACT_TYPE` (21.1%) and `FLAG_EMAIL` (12.4%). All four stay as candidates; their screening IV is below 0.02.
 2. `EXT_SOURCE_1` is missing in 56.4% of dev and 42.1% of OOT, the only factor with a gap above 5 points.
-3. Name of the nb05 output `application_score_oot_result`: confirm before nb05.
+3. Closed 2026-12-24: the nb05 output `application_score_oot_result` is not exported.
 4. nb02 clusters are loose for some factors: `EXT_SOURCE_2` (RS_Own 0.22), `DAYS_LAST_PHONE_CHANGE` (0.17) and `EXT_SOURCE_3` (0.35) represent clusters they are only weakly related to. Dropped factors such as `BUR_CNT_CREDIT_RECENT` (IV 0.091), `DAYS_BIRTH` (0.088), `REGION_RATING_CLIENT_W_CITY` (0.052), `NAME_EDUCATION_TYPE` (0.048) and `CODE_GENDER` (0.039) can be forced in at the nb03 factor review.
 5. Band-level KS is close to the nb05 Fail limit (34%): dev 34.06% (Monitor), validation 33.76% (Fail). The row-level KS on validation is 33.86%, so finer bands would not solve it. Accepted by the owner on 2026-12-24; must be noted in the nb05 conclusion and the README. Band-level Gini is 43.4% on dev and 43.0% on validation (Pass).
 
@@ -57,7 +58,8 @@
 - nb04 (2026-12-24): bands `< 540`, `540 to 559`, `560 to 579`, `580 to 599`, `>= 600`. Only small tails were merged; no default rate reversal in dev or validation. The score is the sum of the integer points, at most about 3 points away from the unrounded score. Band 1 is the riskiest.
 - `model/scorecard.pkl` holds the scorecard, band edges and band PD for nb05.
 - `application_score` was exported to R2 on 2026-12-24 and verified. nb04 is saved with `EXPORT = False`.
+- nb05 (2026-12-24): all metrics Pass except the KS: dev 34.06% Monitor, validation 33.76% **Fail**, OOT 32.93% **Fail** (implied). The KS Fail is explained in the nb05 conclusion. PSI: validation 0.01%, OOT 0.73%. Highest CSI 7.92% (`AMT_GOODS_PRICE`, OOT). Largest IV decrease 9.3% (`AMT_GOODS_PRICE`).
 
 ## Next step
 
-nb05 (score evaluation), including the note on the KS Fail in the conclusion. The OOT result is not exported until the owner confirms its name (`application_score_oot_result` in the spec).
+Write the README (including the KS Fail).

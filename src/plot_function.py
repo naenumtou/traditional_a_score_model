@@ -682,3 +682,216 @@ def plot_band_default_rate(
     ax.legend(frameon = False)
 
     return chart["fig"]
+
+SAMPLE_LABELS = {"dev": "Dev", "validation": "Validation", "oot": "OOT (implied)"}
+
+
+def plot_band_distribution(
+    band_tables: dict
+) -> plt.Figure:
+
+    """
+    Plot applications and bad rate per band of every sample.
+
+    Description:
+        Volume on top, bad rate below, one column per sample. The bad
+        rate of OOT is the dev band PD.
+
+    Args:
+        band_tables (dict)                  : Band tables, keyed by sample.
+
+    Returns:
+        plt.Figure: Two rows of panels.
+    """
+
+    chart = create_figure(
+        "Applications and bad rate per score band", rows = 2, columns = len(band_tables), figsize = (12, 5.5),
+        sharey = "row", sharex = True
+    )
+    axes = chart["axes"].reshape(2, -1)
+    for (name, table), (volume, rate) in zip(band_tables.items(), axes.T):
+        bars = volume.bar(table["score_range"], table["population_%"], width = 0.65, color = NEUTRAL)
+        volume.bar_label(bars, fmt = "{:.1f}%", padding = 3, fontsize = 9)
+        volume.set_title(f"{SAMPLE_LABELS[name]}, n = {table['n'].sum():,}", fontsize = 11, color = MUTED)
+        volume.margins(y = 0.15)
+        rate.plot(table["score_range"], table["default_rate_%"], "o-", color = PRIMARY, linewidth = 2, markersize = 6)
+        for position, value in enumerate(table["default_rate_%"]):
+            rate.annotate(
+                f"{value:.1f}%", (position, value), xytext = (4, 6), textcoords = "offset points", ha = "left", fontsize = 9
+            )
+        rate.margins(x = 0.15, y = 0.2)
+        rate.set_ylim(bottom = 0)
+        rate.tick_params(axis = "x", labelsize = 8)
+        rate.set_xlabel("Score band")
+    axes[0, 0].set_ylabel("% of applications")
+    axes[1, 0].set_ylabel("Bad rate (%)")
+
+    return chart["fig"]
+
+
+def plot_cumulative_odds(
+    band_tables: dict
+) -> plt.Figure:
+
+    """
+    Plot the cumulative odds per band of every sample.
+
+    Description:
+        Goods and bads are cumulated from the riskiest band upward.
+        Good:bad odds on top, bad:good odds below.
+
+    Args:
+        band_tables (dict)                  : Band tables, keyed by sample.
+
+    Returns:
+        plt.Figure: Two rows of panels.
+    """
+
+    chart = create_figure(
+        "Cumulative odds from the riskiest band", rows = 2, columns = len(band_tables), figsize = (12, 5.5),
+        sharey = "row", sharex = True
+    )
+    axes = chart["axes"].reshape(2, -1)
+    for (name, table), column in zip(band_tables.items(), axes.T):
+        good_bad = table["goods"].cumsum() / table["bads"].cumsum()
+        column[0].set_title(SAMPLE_LABELS[name], fontsize = 11, color = MUTED)
+        for ax, odds, colour, style in [(column[0], good_bad, SECONDARY, "{:.1f}"), (column[1], 1 / good_bad, PRIMARY, "{:.3f}")]:
+            ax.fill_between(table["score_range"], odds, color = colour, alpha = 0.3, linewidth = 0)
+            ax.plot(table["score_range"], odds, "o-", color = colour, linewidth = 2, markersize = 6)
+            for position, value in enumerate(odds):
+                ax.annotate(
+                    style.format(value), (position, value), xytext = (0, 8) if ax is column[0] else (4, 6),
+                    textcoords = "offset points", ha = "center" if ax is column[0] else "left", fontsize = 9
+                )
+            ax.margins(x = 0.15, y = 0.2)
+            ax.set_ylim(bottom = 0)
+        column[1].tick_params(axis = "x", labelsize = 8)
+        column[1].set_xlabel("Score band")
+    axes[0, 0].set_ylabel("Good:bad odds")
+    axes[1, 0].set_ylabel("Bad:good odds")
+
+    return chart["fig"]
+
+
+def plot_band_rates(
+    band_tables: dict
+) -> plt.Figure:
+
+    """
+    Plot the bad rate and good rate per band of every sample.
+
+    Description:
+        Stacked to 100%. The bad rate must fall with each higher band.
+
+    Args:
+        band_tables (dict)                  : Band tables, keyed by sample.
+
+    Returns:
+        plt.Figure: One panel per sample.
+    """
+
+    chart = create_figure(
+        "Bad rate and good rate per score band", columns = len(band_tables), figsize = (12, 3.8), sharey = True
+    )
+    for (name, table), ax in zip(band_tables.items(), chart["axes"]):
+        good_rate = 100 - table["default_rate_%"]
+        bads = ax.bar(table["score_range"], table["default_rate_%"], width = 0.65, color = PRIMARY, label = "Bad rate")
+        ax.bar(table["score_range"], good_rate, bottom = table["default_rate_%"], width = 0.65, color = NEUTRAL, label = "Good rate")
+        for bar, value in zip(bads, table["default_rate_%"]):
+            ax.annotate(
+                f"{value:.1f}%", (bar.get_x() + bar.get_width() / 2, value), xytext = (0, 4), textcoords = "offset points",
+                ha = "center", fontsize = 9, color = "#475467"
+            )
+        ax.set_title(SAMPLE_LABELS[name], fontsize = 11, color = MUTED)
+        ax.tick_params(axis = "x", labelsize = 8)
+        ax.set_xlabel("Score band")
+    chart["axes"][0].set_ylabel("% of band")
+    handles, labels = chart["axes"][0].get_legend_handles_labels()
+    chart["fig"].legend(handles, labels, loc = "outside upper right", ncols = 2, frameon = False)
+
+    return chart["fig"]
+
+
+def plot_roc_ks(
+    band_tables: dict,
+    metrics: pd.DataFrame
+) -> plt.Figure:
+
+    """
+    Plot the ROC and KS curves at score band level.
+
+    Description:
+        One row per sample: ROC on the left, cumulative shares with the
+        largest gap on the right.
+
+    Args:
+        band_tables (dict)                  : Band tables, keyed by sample.
+        metrics (pd.DataFrame)              : Output of evaluate_bands().
+
+    Returns:
+        plt.Figure: Two panels per sample.
+    """
+
+    values = metrics.set_index(["sample", "metric"])["value"]
+    chart = create_figure(
+        "ROC and KS curves at score band level", rows = len(band_tables), columns = 2, figsize = (10, 4 * len(band_tables))
+    )
+    for (name, table), (roc, ks) in zip(band_tables.items(), chart["axes"].reshape(-1, 2)):
+        roc.plot([0, *table["cum_good_%"]], [0, *table["cum_bad_%"]], "o-", color = PRIMARY, linewidth = 2, markersize = 5, label = "Model")
+        roc.plot([0, 100], [0, 100], color = MUTED, linestyle = "--", linewidth = 1.2, label = "Random model")
+        roc.set_title(
+            f"{SAMPLE_LABELS[name]}: AUC {values[name, 'AUC']:.2%}, Gini {values[name, 'Gini']:.2%}", fontsize = 11, color = MUTED
+        )
+        roc.set_xlabel("Cumulative goods (%)")
+        roc.set_ylabel("Cumulative bads (%)")
+        roc.legend(frameon = False, loc = "lower right")
+
+        # Cumulative shares with the KS gap
+        for column, label, colour in [("cum_bad_%", "Bads", PRIMARY), ("cum_good_%", "Goods", SECONDARY)]:
+            ks.plot(table["score_range"], table[column], "o-", color = colour, linewidth = 2, markersize = 5, label = label)
+        widest = int((table["cum_bad_%"] - table["cum_good_%"]).abs().to_numpy().argmax())
+        ks.vlines(widest, table["cum_good_%"].iloc[widest], table["cum_bad_%"].iloc[widest], color = MUTED, linestyle = "--", linewidth = 1.2)
+        ks.set_title(f"{SAMPLE_LABELS[name]}: KS {values[name, 'KS']:.2%}", fontsize = 11, color = MUTED)
+        ks.set_xlabel("Score band")
+        ks.set_ylabel("Cumulative share (%)")
+        ks.set_ylim(bottom = 0)
+        ks.tick_params(axis = "x", labelsize = 9)
+        ks.legend(frameon = False, loc = "lower right")
+
+    return chart["fig"]
+
+
+def plot_score_samples(
+    scores: dict,
+    bin_width: int = 5
+) -> plt.Figure:
+
+    """
+    Compare the score distribution of the samples.
+
+    Description:
+        Each sample sums to 100%. Dev is the filled background.
+
+    Args:
+        scores (dict)                       : Scores (pd.Series), keyed by sample.
+        bin_width (int)                     : Histogram bin width in points (Default: 5).
+
+    Returns:
+        plt.Figure: Overlaid histograms.
+    """
+
+    low = min(score.min() for score in scores.values()) // bin_width * bin_width
+    edges = np.arange(low, max(score.max() for score in scores.values()) + 2 * bin_width, bin_width)
+    colours = {"dev": NEUTRAL, "validation": SECONDARY, "oot": PRIMARY}
+    chart = create_figure("Score distribution of dev, validation and OOT", figsize = (8.5, 4.5))
+    ax = chart["axes"][0]
+    for name, score in scores.items():
+        share = np.histogram(score, edges)[0] / len(score) * 100
+        label = f"{SAMPLE_LABELS[name].split(' ')[0]}, mean {score.mean():.0f}"
+        ax.stairs(share, edges, fill = name == "dev", color = colours[name], linewidth = 2, label = label)
+    ax.set_xlabel("Score")
+    ax.set_ylabel("% of sample")
+    ax.set_ylim(bottom = 0)
+    ax.legend(frameon = False, loc = "upper left")
+
+    return chart["fig"]

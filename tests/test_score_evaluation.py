@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from src.data_preparation import bin_values
-from src.score_evaluation import calculate_auc, calculate_gini, calculate_iv, calculate_psi
+from src.score_evaluation import calculate_auc, calculate_gini, calculate_iv, calculate_ks, calculate_psi, classify_metric, evaluate_factors
 
 
 def test_psi_identical_is_zero():
@@ -43,3 +43,27 @@ def test_gini_same_bad_rate_is_zero():
 
 def test_auc_known_value():
     assert calculate_auc(pd.Series([50, 50]), pd.Series([80, 20])) == pytest.approx(0.65)
+
+
+def test_ks_known_values():
+    assert calculate_ks(pd.Series([50, 50]), pd.Series([80, 20])) == pytest.approx(0.3)
+    assert calculate_ks(pd.Series([90, 180]), pd.Series([10, 20])) == pytest.approx(0)
+
+
+def test_traffic_light_boundaries():
+    cases = [
+        ("AUC", 0.701, "Pass"), ("AUC", 0.70, "Monitor"), ("AUC", 0.60, "Fail"),
+        ("Gini", 0.40, "Monitor"), ("KS", 0.3376, "Fail"), ("KS", 0.3406, "Monitor"),
+        ("PSI", 0.10, "Pass"), ("PSI", 0.25, "Monitor"), ("CSI", 0.251, "Fail"),
+        ("IV decrease", -0.2, "Pass"), ("IV decrease", 0.25, "Pass"), ("IV decrease", 0.51, "Fail")
+    ]
+    assert [classify_metric(metric, value, 1000) for metric, value, _ in cases] == [result for *_, result in cases]
+    assert classify_metric("PSI", 0.0, 29) == "Inconclusive"
+
+
+def test_identical_samples_have_no_csi_and_no_iv_change():
+    data = pd.DataFrame({"x": [0.5, -0.5] * 100, "TARGET": ([0, 1, 0, 0] * 50)})
+    result = evaluate_factors({"dev": data, "validation": data, "oot": data[["x"]]}, ["x"]).set_index("sample")
+    assert result["csi"].tolist() == pytest.approx([0, 0])
+    assert result.loc["validation", "iv_change"] == pytest.approx(0)
+    assert pd.isna(result.loc["oot", "iv"])
